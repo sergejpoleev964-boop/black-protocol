@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Чёрный протокол</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#05070d;color:#dff;font-family:Arial,sans-serif;touch-action:none}
+canvas{display:block;width:100vw;height:100vh;background:#05070d}
+#ui{position:fixed;inset:0;pointer-events:none}.hud{position:absolute;left:14px;top:12px;font-weight:700;text-shadow:0 2px 6px #000}.bar{width:180px;height:12px;border:2px solid #dff;background:#17202b;margin-top:5px}.hp{height:100%;width:100%;background:#20e0b0}.ammo{position:absolute;right:16px;top:14px;font-size:20px}.msg{position:absolute;left:50%;bottom:16%;transform:translateX(-50%);width:min(90%,700px);padding:12px 16px;background:#070b14e8;border:1px solid #35d7ff;text-align:center;display:none}.title{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(circle,#111b2b 0,#05070d 65%);pointer-events:auto}.panel{text-align:center;padding:30px}.panel h1{font-size:clamp(34px,10vw,76px);margin:0 0 8px;letter-spacing:5px}.panel p{opacity:.75}.btn{display:inline-block;margin-top:18px;padding:14px 28px;border:1px solid #35d7ff;background:#0b1524;color:#fff;font-size:18px;border-radius:8px}.chapter{position:absolute;top:58px;left:14px;font-size:13px;opacity:.8}
+.controls{position:absolute;inset:auto 0 18px 0;display:flex;justify-content:space-between;padding:0 18px;pointer-events:auto}.stick{width:150px;height:150px;border-radius:50%;border:2px solid #35d7ff55;background:#0b132699;position:relative}.nub{position:absolute;width:58px;height:58px;border-radius:50%;background:#35d7ff55;left:44px;top:44px}.actions{display:flex;gap:12px;align-items:end}.act{width:72px;height:72px;border-radius:50%;border:2px solid #35d7ff;background:#0b1326cc;color:white;font-weight:700}.small{width:56px;height:56px}.hide{display:none!important}
+</style></head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui">
+<div class="hud">АЛЕКС РЕЙН<div class="bar"><div class="hp" id="hp"></div></div></div>
+<div class="ammo" id="ammo">12 / 48</div><div class="chapter" id="chapter">Глава 1 — Охота</div>
+<div class="msg" id="msg"></div>
+<div class="controls">
+<div class="stick" id="stick"><div class="nub" id="nub"></div></div>
+<div class="actions"><button class="act small" id="reload">R</button><button class="act" id="fire">ОГОНЬ</button></div>
+</div>
+<div class="title" id="title"><div class="panel"><h1>ЧЁРНЫЙ<br>ПРОТОКОЛ</h1><p>Нова-Сити • 2039</p><div class="btn" id="start">НАЧАТЬ</div></div></div>
+</div>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d');let W,H,dpr=1;
+function resize(){dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;c.width=W*dpr;c.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
+let running=false, player={x:W/2,y:H/2,hp:100,ammo:12}, enemies=[], chapter=1, fire=false, joy={x:0,y:0};
+const chapters=['Охота','Забытая лаборатория','Рэйвен','Город без света','Человек внутри','Охота на Вейна','Правда','Падение Helix','ORIGIN','Последний бой','Выбор','После'];
+function say(t){let m=document.getElementById('msg');m.textContent=t;m.style.display='block';clearTimeout(say.t);say.t=setTimeout(()=>m.style.display='none',2600)}
+function spawn(){enemies=[];for(let i=0;i<Math.min(3+chapter,10);i++)enemies.push({x:60+Math.random()*(W-120),y:80+Math.random()*(H-170),hp:40+chapter*5})}
+function draw(){x.clearRect(0,0,W,H);x.fillStyle='#070b12';x.fillRect(0,0,W,H);
+for(let i=0;i<22;i++){x.strokeStyle='#102236';x.beginPath();x.moveTo((i*97+Date.now()/80)%W,0);x.lineTo((i*97-200+Date.now()/80)%W,H);x.stroke()}
+x.fillStyle='#182a3d';for(let i=0;i<18;i++){let bx=(i*83)%W;let bh=70+(i*37)%180;x.fillRect(bx,H-bh,58,bh)}
+enemies.forEach(e=>{x.fillStyle='#ff315d';x.beginPath();x.arc(e.x,e.y,15,0,7);x.fill();x.fillStyle='#ff315d';x.fillRect(e.x-16,e.y-25,32,4);x.fillStyle='#1b2230';x.fillRect(e.x-16,e.y-25,32*(e.hp/(40+chapter*5)),4)})
+x.fillStyle='#35d7ff';x.beginPath();x.arc(player.x,player.y,18,0,7);x.fill();x.strokeStyle='#b8f5ff';x.stroke();
+if(fire){x.strokeStyle='#fff';x.beginPath();x.moveTo(player.x,player.y);x.lineTo(player.x+Math.cos(0)*80,player.y);x.stroke()}
+}
+function update(){if(!running)return;player.x=Math.max(25,Math.min(W-25,player.x+joy.x*4));player.y=Math.max(70,Math.min(H-25,player.y+joy.y*4));
+if(fire&&player.ammo>0){fire=false;player.ammo--;let e=enemies.find(e=>Math.hypot(e.x-player.x,e.y-player.y)<120);if(e){e.hp-=25;if(e.hp<=0){enemies.splice(enemies.indexOf(e),1);if(!enemies.length){if(chapter<12){chapter++;document.getElementById('chapter').textContent='Глава '+chapter+' — '+chapters[chapter-1];spawn();say(chapter===9?'ORIGIN: «Ты — не человек.»':'Цель выполнена. Двигайтесь дальше.')}else say('ВЫБОР: Уничтожить ORIGIN / Взять контроль / Дать свободу')}}}document.getElementById('ammo').textContent=player.ammo+' / 48'}
+draw();requestAnimationFrame(function loop(){update();draw();requestAnimationFrame(loop)});
+document.getElementById('start').onclick=()=>{document.getElementById('title').classList.add('hide');running=true;spawn();say('Нова-Сити. 2039 год. Начинайте охоту.')};
+document.getElementById('fire').ontouchstart=e=>{e.preventDefault();fire=true};document.getElementById('fire').onmousedown=()=>fire=true;
+document.getElementById('reload').onclick=()=>{player.ammo=12;document.getElementById('ammo').textContent='12 / 48';say('Перезарядка')};
+let sx=0,sy=0;const stick=document.getElementById('stick'),nub=document.getElementById('nub');
+function joymove(e){let r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,p=e.touches?e.touches[0]:e;let dx=p.clientX-cx,dy=p.clientY-cy;let l=Math.hypot(dx,dy),m=45;if(l>m){dx*=m/l;dy*=m/l}joy.x=dx/m;joy.y=dy/m;nub.style.transform=`translate(${dx}px,${dy}px)`}
+stick.addEventListener('touchstart',joymove,{passive:false});stick.addEventListener('touchmove',joymove,{passive:false});stick.addEventListener('touchend',()=>{joy.x=joy.y=0;nub.style.transform='translate(0,0)'});
+</script></body></html>
