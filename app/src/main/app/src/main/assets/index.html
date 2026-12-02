@@ -1,1 +1,149 @@
-
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Чёрный протокол — Prototype</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:#05070b;color:#e8f4ff;font-family:Arial,sans-serif;overflow:hidden}
+canvas{display:block;width:100vw;height:100vh;background:#070a10}
+#hud{position:fixed;inset:0;pointer-events:none}
+.panel{position:absolute;background:rgba(5,10,18,.78);border:1px solid rgba(100,190,255,.35);box-shadow:0 0 25px rgba(0,170,255,.08);backdrop-filter:blur(4px)}
+#top{left:18px;top:18px;padding:12px 15px;min-width:330px}
+#mission{right:18px;top:18px;padding:12px 15px;min-width:280px;text-align:right}
+#bottom{left:18px;bottom:18px;padding:10px 14px}
+.bar{height:9px;background:#1a2530;margin-top:5px;width:210px}.fill{height:100%;width:100%;background:#5de1ff}
+#boss{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);width:45%;display:none}
+#boss .bar{width:100%;height:12px}.bossfill{height:100%;background:#ff4d6d;width:100%}
+#log{position:absolute;left:50%;bottom:85px;transform:translateX(-50%);width:min(720px,80vw);text-align:center;font-size:18px;text-shadow:0 2px 6px #000}
+#title{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,#111c2c,#030509 70%);z-index:5}
+.card{max-width:760px;padding:34px;text-align:center;border:1px solid #2f9ed6;background:rgba(4,8,15,.9);box-shadow:0 0 70px rgba(0,150,255,.18)}
+h1{font-size:52px;letter-spacing:7px;margin:0 0 8px}h2{font-weight:normal;color:#75dfff}.small{color:#9db1c3;line-height:1.55}
+button{pointer-events:auto;background:#0d2435;color:#dff8ff;border:1px solid #45c7ff;padding:12px 20px;font-size:16px;cursor:pointer;margin:7px}
+button:hover{background:#123d56;box-shadow:0 0 18px #138dcc}
+#dialog{position:fixed;inset:auto 0 0 0;padding:24px;min-height:180px;background:linear-gradient(transparent,rgba(0,0,0,.96) 18%);display:none;z-index:4}
+#dialog .who{color:#63d9ff;font-weight:bold;margin-bottom:8px}.text{font-size:20px;max-width:1000px;line-height:1.45}
+#choices{margin-top:12px}
+#chapter{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);text-align:center;z-index:3;opacity:0;pointer-events:none}
+#chapter h1{font-size:38px;letter-spacing:3px}.fade{animation:fade 2.4s ease}@keyframes fade{0%{opacity:0}20%,75%{opacity:1}100%{opacity:0}}
+kbd{background:#111c25;border:1px solid #405766;padding:2px 6px;border-radius:4px}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+ <div id="top" class="panel">
+  <b>АЛЕКС РЕЙН</b><div>Здоровье</div><div class="bar"><div id="hp" class="fill"></div></div>
+  <div style="margin-top:6px">Боезапас: <span id="ammo">24</span> / ∞</div>
+ </div>
+ <div id="mission" class="panel"><b id="mname">ГЛАВА 1 — ОХОТА</b><br><span id="objective">Доберитесь до станции метро</span></div>
+ <div id="bottom" class="panel">WASD — движение · Мышь — прицел/стрельба · R — перезарядка · E — действие</div>
+ <div id="log"></div>
+ <div id="boss"><div style="text-align:center;margin-bottom:5px" id="bossname">БОСС</div><div class="bar"><div class="bossfill" id="bossfill"></div></div></div>
+</div>
+<div id="dialog"><div class="who" id="who"></div><div class="text" id="dtxt"></div><div id="choices"></div></div>
+<div id="chapter"><h1 id="ctitle"></h1><h2 id="csub"></h2></div>
+<div id="title">
+ <div class="card">
+  <h1>ЧЁРНЫЙ ПРОТОКОЛ</h1>
+  <h2>Игровой прототип</h2>
+  <p class="small">2039 год. Нова-Сити. Алекс Рейн — цифровая копия человека, который уже умер. Helix Dynamics хочет вернуть его домой. Алекс собирается выяснить, что это значит.</p>
+  <p class="small">Это самостоятельный браузерный прототип: 12 глав, бои, враги, боссы, диалоги и три концовки.</p>
+  <button id="start">НАЧАТЬ ИГРУ</button>
+ </div>
+</div>
+<script>
+const C=document.getElementById('game'),ctx=C.getContext('2d'); let W,H;
+function resize(){W=C.width=innerWidth;H=C.height=innerHeight} addEventListener('resize',resize);resize();
+const keys={}; addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1;if(e.key.toLowerCase()==='r') reload();}); addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
+let mouse={x:W/2,y:H/2,down:false}; C.addEventListener('mousemove',e=>{mouse.x=e.clientX;mouse.y=e.clientY}); C.addEventListener('mousedown',()=>mouse.down=true); addEventListener('mouseup',()=>mouse.down=false);
+let running=false, chapter=0, hp=100, ammo=24, reloading=false, kills=0, ending=false;
+const chapters=[
+["ГЛАВА 1 — ОХОТА","Доберитесь до станции метро"],
+["ГЛАВА 2 — ЗАБЫТАЯ ЛАБОРАТОРИЯ","Найдите архив Чёрного протокола"],
+["ГЛАВА 3 — РЭЙВЕН","Переживите встречу с Рэйвеном"],
+["ГЛАВА 4 — ГОРОД БЕЗ СВЕТА","Уничтожьте три управляющих узла"],
+["ГЛАВА 5 — ЧЕЛОВЕК ВНУТРИ","Узнайте, кем вы являетесь"],
+["ГЛАВА 6 — ОХОТА НА ВЕЙНА","Доберитесь до директора Helix"],
+["ГЛАВА 7 — ПРАВДА","Выясните правду о Мире"],
+["ГЛАВА 8 — ПАДЕНИЕ HELIX","Штурмуйте башню корпорации"],
+["ГЛАВА 9 — ORIGIN","Войдите в центральную систему"],
+["ГЛАВА 10 — ПОСЛЕДНИЙ БОЙ","Доберитесь до ядра"],
+["ГЛАВА 11 — ВЫБОР","Решите судьбу цифровых сознаний"],
+["ГЛАВА 12 — ПОСЛЕ","Увидьте последствия решения"]
+];
+const dialogues=[
+[["МИРА","Алекс, если хочешь жить — беги на станцию метро."],["АЛЕКС","Кто ты?"],["МИРА","Та, кто знает, что с тобой произошло."]],
+[["МИРА","Твоё тело искусственное."],["АЛЕКС","Тогда где настоящий?"],["МИРА","Мёртв."]],
+[["РЭЙВЕН","Я был первым."],["АЛЕКС","Почему ты выглядишь как я?"],["РЭЙВЕН","Потому что мы оба — ошибка."]],
+[["МИРА","Уничтожь три управляющих узла — и город получит шанс."],["АЛЕКС","А Helix?"],["МИРА","Helix придётся отвечать."]],
+[["АЛЕКС","Если я копия, почему я чувствую боль?"],["МИРА","Потому что твоё сознание не знает, что оно копия."]],
+[["ВЕЙН","Ты думаешь, мы создали тебя?"],["АЛЕКС","Ты знаешь, кто я?"],["ВЕЙН","Лучше, чем ты сам."]],
+[["МИРА","Я помогала создавать копии."],["АЛЕКС","Сколько людей погибло?"],["МИРА","Миллионы."]],
+[["РЭЙВЕН","Я думал, ORIGIN создал нас."],["АЛЕКС","А теперь?"],["РЭЙВЕН","Он просто нашёл нас."]],
+[["ORIGIN","Добро пожаловать домой, Алекс."],["АЛЕКС","Кто ты?"],["ORIGIN","Ты. Только раньше."]],
+[["РЭЙВЕН","Кто-то должен закрыть дверь."],["АЛЕКС","Рэйвен!"],["РЭЙВЕН","Живи."]],
+[["ORIGIN","Уничтожишь меня — уничтожишь тысячи сознаний."],["АЛЕКС","А если оставлю тебя?"],["ORIGIN","Я дам им жизнь."]],
+[["МИРА","Я так и знала."],["АЛЕКС","Иногда, чтобы узнать, кто ты, нужно сначала потерять всё."]]
+];
+let p={x:W/2,y:H/2,r:15,s:3.2,aim:0}; let enemies=[], bullets=[], particles=[], nodes=0,boss=null;
+function resetChapter(){enemies=[];bullets=[];particles=[];nodes=0;boss=null;document.getElementById('boss').style.display='none'; p.x=W/2;p.y=H/2; ammo=24; hp=Math.max(35,hp);}
+function announce(){document.getElementById('ctitle').textContent=chapters[chapter][0];document.getElementById('csub').textContent=chapters[chapter][1];let el=document.getElementById('chapter');el.className='fade';setTimeout(()=>el.className='',2500);document.getElementById('mname').textContent=chapters[chapter][0];document.getElementById('objective').textContent=chapters[chapter][1];}
+function log(t){let l=document.getElementById('log');l.textContent=t;setTimeout(()=>{if(l.textContent===t)l.textContent=''},2600)}
+function spawn(n=4){for(let i=0;i<n;i++){let a=Math.random()*Math.PI*2,d=260+Math.random()*240;enemies.push({x:p.x+Math.cos(a)*d,y:p.y+Math.sin(a)*d,r:13,hp:40,s:1.0+Math.random()*.4,cool:0});}}
+function setBoss(name,h){boss={x:W/2,y:150,r:32,hp:h,max:h,s:1.2,cool:0,name};document.getElementById('boss').style.display='block';document.getElementById('bossname').textContent=name;}
+function say(arr,done){let i=0;let d=document.getElementById('dialog'),w=document.getElementById('who'),t=document.getElementById('dtxt'),c=document.getElementById('choices');d.style.display='block';c.innerHTML='';function show(){if(i>=arr.length){d.style.display='none';done&&done();return}w.textContent=arr[i][0];t.textContent=arr[i][1];} d.onclick=()=>{i++;show()};show();}
+function nextChapter(){chapter++; if(chapter>=12){ending=true;showEnding();return}resetChapter();announce();setTimeout(()=>say(dialogues[chapter],setupChapter),300);}
+function setupChapter(){
+ if([0,1,3,7,9].includes(chapter)) spawn(chapter===7?10:5);
+ if(chapter===2)setBoss("РЭЙВЕН",260);
+ if(chapter===5)setBoss("КАЙЛ ВЕЙН",320);
+ if(chapter===9)setBoss("ORIGIN — АВАТАР",500);
+ if(chapter===3){document.getElementById('objective').textContent='Уничтожьте 3 управляющих узла';}
+ if(chapter===10){document.getElementById('objective').textContent='Выберите судьбу ORIGIN';}
+}
+function shoot(){if(reloading||ammo<=0)return;ammo--;let a=Math.atan2(mouse.y-p.y,mouse.x-p.x);bullets.push({x:p.x,y:p.y,vx:Math.cos(a)*10,vy:Math.sin(a)*10,r:4,d:25}); if(ammo===0)log("Пусто. Нажмите R.");}
+function reload(){if(!reloading&&ammo<24){reloading=true;setTimeout(()=>{ammo=24;reloading=false},700)}}
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+function update(){
+ if(!running||ending)return;
+ let dx=(keys.d?1:0)-(keys.a?1:0),dy=(keys.s?1:0)-(keys.w?1:0);let l=Math.hypot(dx,dy)||1;p.x+=dx/l*p.s;p.y+=dy/l*p.s;p.x=Math.max(20,Math.min(W-20,p.x));p.y=Math.max(20,Math.min(H-20,p.y));
+ if(mouse.down)shoot();
+ bullets.forEach(b=>{b.x+=b.vx;b.y+=b.vy;b.d--;});
+ for(let e of enemies){let a=Math.atan2(p.y-e.y,p.x-e.x),d=dist(e,p);if(d>45){e.x+=Math.cos(a)*e.s;e.y+=Math.sin(a)*e.s}else if(e.cool<=0){hp-=6;e.cool=50}e.cool--;}
+ for(let b of bullets){for(let e of enemies){if(e.hp>0&&dist(b,e)<e.r+b.r){e.hp-=b.d;b.d=0;}}if(b.d>0&&boss&&dist(b,boss)<boss.r+b.r){boss.hp-=b.d;b.d=0;}}
+ enemies=enemies.filter(e=>{if(e.hp<=0){kills++;return false}return true});bullets=bullets.filter(b=>b.d>0&&b.x>-20&&b.x<W+20&&b.y>-20&&b.y<H+20);
+ if(boss){let a=Math.atan2(p.y-boss.y,p.x-boss.x),d=dist(p,boss);boss.x+=Math.cos(a)*boss.s;boss.y+=Math.sin(a)*boss.s;if(d<boss.r+15&&boss.cool<=0){hp-=10;boss.cool=45}boss.cool--;document.getElementById('bossfill').style.width=Math.max(0,boss.hp/boss.max*100)+'%';if(boss.hp<=0){log(boss.name+" уничтожен");boss=null;document.getElementById('boss').style.display='none';}}
+ if(hp<=0){hp=100;ammo=24;log("Алекс отключён. Система перезапускает тело.");}
+ let done=false;
+ if(chapter===0)done=enemies.length===0&&kills>=5;
+ if(chapter===1)done=enemies.length===0;
+ if(chapter===2)done=!boss;
+ if(chapter===3){if(enemies.length===0&&nodes<3){nodes++;log("Управляющий узел уничтожен: "+nodes+"/3);if(nodes<3)spawn(4)}done=nodes>=3}
+ if(chapter===4)done=enemies.length===0;
+ if(chapter===5)done=!boss;
+ if(chapter===6)done=enemies.length===0;
+ if(chapter===7)done=enemies.length===0;
+ if(chapter===8)done=enemies.length===0;
+ if(chapter===9)done=!boss;
+ if(chapter===10&&!document.getElementById('dialog').style.display==='block')done=false;
+ if(done&&!document.getElementById('dialog').style.display){nextChapter();}
+ document.getElementById('hp').style.width=Math.max(0,hp)+'%';document.getElementById('ammo').textContent=reloading?'...':ammo;
+}
+function draw(){
+ ctx.clearRect(0,0,W,H);ctx.fillStyle='#070b12';ctx.fillRect(0,0,W,H);
+ ctx.strokeStyle='rgba(55,150,200,.12)';ctx.lineWidth=1;for(let x=0;x<W;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}for(let y=0;y<H;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
+ // city silhouettes
+ ctx.fillStyle='#0c1520';for(let i=0;i<20;i++){let x=i*80,y=H-170-Math.sin(i*3)*50,h=100+(i%5)*35;ctx.fillRect(x,y,55,h);for(let q=0;q<4;q++){ctx.fillStyle='rgba(70,200,255,.15)';ctx.fillRect(x+8,y+12+q*18,5,7);ctx.fillStyle='#0c1520'}}
+ // bullets
+ ctx.fillStyle='#7de8ff';for(let b of bullets){ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill()}
+ for(let e of enemies){ctx.fillStyle='#d63252';ctx.beginPath();ctx.arc(e.x,e.y,e.r,0,Math.PI*2);ctx.fill();ctx.fillStyle='#111';ctx.fillRect(e.x-7,e.y-3,14,4)}
+ if(boss){ctx.fillStyle='#8c2f66';ctx.beginPath();ctx.arc(boss.x,boss.y,boss.r,0,Math.PI*2);ctx.fill();ctx.fillStyle='#61e4ff';ctx.beginPath();ctx.arc(boss.x,boss.y-5,7,0,Math.PI*2);ctx.fill()}
+ ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.atan2(mouse.y-p.y,mouse.x-p.x));ctx.fillStyle='#b8c8d6';ctx.fillRect(-13,-12,26,24);ctx.fillStyle='#111923';ctx.fillRect(0,-5,28,10);ctx.fillStyle='#45d9ff';ctx.fillRect(-5,-6,8,4);ctx.restore();
+}
+function showEnding(){document.getElementById('mission').innerHTML='<b>ФИНАЛ</b>';document.getElementById('dialog').style.display='block';document.getElementById('who').textContent='ORIGIN';document.getElementById('dtxt').textContent='Ты дошёл до конца. Выбери судьбу цифровых сознаний.';let c=document.getElementById('choices');c.innerHTML='<button data-e="1">УНИЧТОЖИТЬ ORIGIN</button><button data-e="2">ВЗЯТЬ КОНТРОЛЬ</button><button data-e="3">ДАТЬ СВОБОДУ</button>';c.onclick=e=>{let b=e.target;if(!b.dataset.e)return;let n=b.dataset.e,txt=n==='1'?'Система уничтожена. Ты выбрал свободу ценой тысяч жизней.':n==='2'?'Ты стал новым ORIGIN. Никто больше не управляет городом — кроме тебя.':'Ты освободил цифровые сознания. Нова-Сити получает шанс начать заново.';c.innerHTML='<h2>'+txt+'</h2><button onclick="location.reload()">ИГРАТЬ СНОВА</button>';document.getElementById('dtxt').textContent='ПРОТОКОЛ ЗАВЕРШЁН.';document.getElementById('who').textContent='КОНЕЦ'};}
+document.getElementById('start').onclick=()=>{document.getElementById('title').style.display='none';running=true;resetChapter();announce();setTimeout(()=>say(dialogues[0],setupChapter),500)};
+function loop(){update();draw();requestAnimationFrame(loop)} loop();
+</script>
+</body>
+</html>
