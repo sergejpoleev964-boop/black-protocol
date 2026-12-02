@@ -3,8 +3,6 @@ name: Android CI
 on:
   push:
     branches: ["main"]
-  pull_request:
-    branches: ["main"]
 
 jobs:
   build:
@@ -23,6 +21,7 @@ jobs:
       - name: Build APK
         uses: gradle/gradle-build-action@v3
         with:
+          gradle-version: "8.7"
           arguments: assembleDebug
 
       - name: Upload APK
