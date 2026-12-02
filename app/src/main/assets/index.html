@@ -2,148 +2,719 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Чёрный протокол — Prototype</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ЧЁРНЫЙ ПРОТОКОЛ</title>
 <style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:#05070b;color:#e8f4ff;font-family:Arial,sans-serif;overflow:hidden}
-canvas{display:block;width:100vw;height:100vh;background:#070a10}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#05080d;color:#d9f7ff;font-family:Arial,sans-serif}
+canvas{display:block;width:100vw;height:100vh;background:#05080d}
 #hud{position:fixed;inset:0;pointer-events:none}
-.panel{position:absolute;background:rgba(5,10,18,.78);border:1px solid rgba(100,190,255,.35);box-shadow:0 0 25px rgba(0,170,255,.08);backdrop-filter:blur(4px)}
-#top{left:18px;top:18px;padding:12px 15px;min-width:330px}
-#mission{right:18px;top:18px;padding:12px 15px;min-width:280px;text-align:right}
-#bottom{left:18px;bottom:18px;padding:10px 14px}
-.bar{height:9px;background:#1a2530;margin-top:5px;width:210px}.fill{height:100%;width:100%;background:#5de1ff}
-#boss{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);width:45%;display:none}
-#boss .bar{width:100%;height:12px}.bossfill{height:100%;background:#ff4d6d;width:100%}
-#log{position:absolute;left:50%;bottom:85px;transform:translateX(-50%);width:min(720px,80vw);text-align:center;font-size:18px;text-shadow:0 2px 6px #000}
-#title{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,#111c2c,#030509 70%);z-index:5}
-.card{max-width:760px;padding:34px;text-align:center;border:1px solid #2f9ed6;background:rgba(4,8,15,.9);box-shadow:0 0 70px rgba(0,150,255,.18)}
-h1{font-size:52px;letter-spacing:7px;margin:0 0 8px}h2{font-weight:normal;color:#75dfff}.small{color:#9db1c3;line-height:1.55}
-button{pointer-events:auto;background:#0d2435;color:#dff8ff;border:1px solid #45c7ff;padding:12px 20px;font-size:16px;cursor:pointer;margin:7px}
-button:hover{background:#123d56;box-shadow:0 0 18px #138dcc}
-#dialog{position:fixed;inset:auto 0 0 0;padding:24px;min-height:180px;background:linear-gradient(transparent,rgba(0,0,0,.96) 18%);display:none;z-index:4}
-#dialog .who{color:#63d9ff;font-weight:bold;margin-bottom:8px}.text{font-size:20px;max-width:1000px;line-height:1.45}
-#choices{margin-top:12px}
-#chapter{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);text-align:center;z-index:3;opacity:0;pointer-events:none}
-#chapter h1{font-size:38px;letter-spacing:3px}.fade{animation:fade 2.4s ease}@keyframes fade{0%{opacity:0}20%,75%{opacity:1}100%{opacity:0}}
-kbd{background:#111c25;border:1px solid #405766;padding:2px 6px;border-radius:4px}
+.panel{position:absolute;background:rgba(3,10,18,.82);border:1px solid #23627b;padding:10px 14px;box-shadow:0 0 18px rgba(0,180,255,.12)}
+#top{left:12px;top:12px;min-width:250px}
+#mission{right:12px;top:12px;max-width:330px}
+#bottom{left:12px;bottom:12px}
+.bar{height:9px;background:#17242d;margin-top:5px;width:210px}
+.fill{height:100%;background:#21d4ff}
+#boss{display:none;position:absolute;left:50%;bottom:22px;transform:translateX(-50%);width:48%;text-align:center}
+#bossbar{height:12px;background:#24131b;border:1px solid #ff416c}
+#bossfill{height:100%;width:100%;background:#ff416c}
+#log{position:absolute;left:50%;bottom:70px;transform:translateX(-50%);width:min(650px,90%);text-align:center;text-shadow:0 0 8px #000}
+#title,#dialog,#chapter{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(2,5,10,.78);z-index:5}
+.card{width:min(760px,92%);padding:30px;text-align:center;border:1px solid #23627b;background:rgba(4,12,20,.94);box-shadow:0 0 40px rgba(0,180,255,.16)}
+h1{font-size:clamp(34px,8vw,64px);letter-spacing:7px;margin:0 0 8px}
+h2{font-weight:normal;color:#63d9ff}
+button{pointer-events:auto;background:#0d2435;color:#dff8ff;border:1px solid #2b8ab1;padding:12px 20px;margin:6px;font-size:16px;border-radius:4px}
+button:active{background:#14506b}
+#dialog{display:none;align-items:flex-end;background:linear-gradient(transparent,rgba(0,0,0,.92));padding:20px;justify-content:center}
+.dialogbox{width:min(900px,96%);padding:20px;background:rgba(4,12,20,.95);border:1px solid #23627b}
+.who{color:#63d9ff;font-weight:bold;margin-bottom:8px}
+#chapter{display:none;background:rgba(0,0,0,.78);text-align:center}
+.chapterbox{padding:30px}
+#touch{display:none;position:fixed;inset:0;z-index:4;pointer-events:none}
+.touchbtn{position:absolute;pointer-events:auto;width:58px;height:58px;border:1px solid rgba(90,220,255,.5);background:rgba(5,25,38,.45);color:#bdefff;border-radius:50%;font-size:20px}
+#left{left:22px;bottom:75px}
+#right{left:155px;bottom:75px}
+#jump{right:145px;bottom:75px}
+#fire{right:55px;bottom:75px}
+#reload{right:85px;bottom:145px;width:48px;height:48px;font-size:14px}
+@media (pointer:coarse){
+#touch{display:block}
+#bottom{display:none}
+}
+.small{font-size:12px;color:#8da9b5}
+.choice{display:block;width:min(600px,100%);margin:8px auto}
 </style>
 </head>
 <body>
+
 <canvas id="game"></canvas>
+
 <div id="hud">
- <div id="top" class="panel">
-  <b>АЛЕКС РЕЙН</b><div>Здоровье</div><div class="bar"><div id="hp" class="fill"></div></div>
-  <div style="margin-top:6px">Боезапас: <span id="ammo">24</span> / ∞</div>
- </div>
- <div id="mission" class="panel"><b id="mname">ГЛАВА 1 — ОХОТА</b><br><span id="objective">Доберитесь до станции метро</span></div>
- <div id="bottom" class="panel">WASD — движение · Мышь — прицел/стрельба · R — перезарядка · E — действие</div>
- <div id="log"></div>
- <div id="boss"><div style="text-align:center;margin-bottom:5px" id="bossname">БОСС</div><div class="bar"><div class="bossfill" id="bossfill"></div></div></div>
+  <div id="top" class="panel">
+    <b>АГЕНТ КАЙ</b>
+    <div>ЗДОРОВЬЕ</div>
+    <div class="bar"><div id="hpbar" class="fill"></div></div>
+    <div>БОЕЗАПАС: <span id="ammo">24</span> / 120</div>
+    <div>ОПЫТ: <span id="score">0</span></div>
+  </div>
+
+  <div id="mission" class="panel">
+    <b id="mname">ГЛАВА 1 — ОХОТА</b>
+    <br>
+    <span id="objective">Доберитесь до точки контакта.</span>
+  </div>
+
+  <div id="bottom" class="panel">
+    WASD — движение · SPACE — прыжок · мышь — прицел/огонь · R — перезарядка
+  </div>
+
+  <div id="log"></div>
+
+  <div id="boss">
+    <div id="bosstitle">ORIGIN</div>
+    <div id="bossbar"><div id="bossfill"></div></div>
+  </div>
 </div>
-<div id="dialog"><div class="who" id="who"></div><div class="text" id="dtxt"></div><div id="choices"></div></div>
-<div id="chapter"><h1 id="ctitle"></h1><h2 id="csub"></h2></div>
+
 <div id="title">
- <div class="card">
-  <h1>ЧЁРНЫЙ ПРОТОКОЛ</h1>
-  <h2>Игровой прототип</h2>
-  <p class="small">2039 год. Нова-Сити. Алекс Рейн — цифровая копия человека, который уже умер. Helix Dynamics хочет вернуть его домой. Алекс собирается выяснить, что это значит.</p>
-  <p class="small">Это самостоятельный браузерный прототип: 12 глав, бои, враги, боссы, диалоги и три концовки.</p>
-  <button id="start">НАЧАТЬ ИГРУ</button>
- </div>
+  <div class="card">
+    <div class="small">NEON DISTRICT // 2099</div>
+    <h1>ЧЁРНЫЙ ПРОТОКОЛ</h1>
+    <h2>Система наблюдает. Ты — нет.</h2>
+    <button id="start">НАЧАТЬ ПРОТОКОЛ</button>
+    <div class="small">12 глав · несколько концовок</div>
+  </div>
 </div>
+
+<div id="dialog">
+  <div class="dialogbox">
+    <div class="who" id="who"></div>
+    <div id="dtext"></div>
+    <div id="choices"></div>
+    <button id="next">ПРОДОЛЖИТЬ</button>
+  </div>
+</div>
+
+<div id="chapter">
+  <div class="chapterbox">
+    <div class="small">ПРОТОКОЛ</div>
+    <h1 id="chaptertitle"></h1>
+  </div>
+</div>
+
+<div id="touch">
+  <button class="touchbtn" id="left">◀</button>
+  <button class="touchbtn" id="right">▶</button>
+  <button class="touchbtn" id="jump">▲</button>
+  <button class="touchbtn" id="fire">●</button>
+  <button class="touchbtn" id="reload">R</button>
+</div>
+
 <script>
-const C=document.getElementById('game'),ctx=C.getContext('2d'); let W,H;
-function resize(){W=C.width=innerWidth;H=C.height=innerHeight} addEventListener('resize',resize);resize();
-const keys={}; addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1;if(e.key.toLowerCase()==='r') reload();}); addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
-let mouse={x:W/2,y:H/2,down:false}; C.addEventListener('mousemove',e=>{mouse.x=e.clientX;mouse.y=e.clientY}); C.addEventListener('mousedown',()=>mouse.down=true); addEventListener('mouseup',()=>mouse.down=false);
-let running=false, chapter=0, hp=100, ammo=24, reloading=false, kills=0, ending=false;
+"use strict";
+
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+
+let W=innerWidth,H=innerHeight,DPR=Math.min(devicePixelRatio||1,2);
+function resize(){
+  W=innerWidth;H=innerHeight;
+  canvas.width=W*DPR;canvas.height=H*DPR;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+addEventListener("resize",resize);resize();
+
+const keys={};
+addEventListener("keydown",e=>{
+  keys[e.key.toLowerCase()]=true;
+  if(e.key.toLowerCase()==="r")reload();
+});
+addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
+
+let mouse={x:W/2,y:H/2,down:false};
+addEventListener("mousemove",e=>{mouse.x=e.clientX;mouse.y=e.clientY});
+addEventListener("mousedown",()=>mouse.down=true);
+addEventListener("mouseup",()=>mouse.down=false);
+
+const touchState={left:false,right:false,fire:false};
+function bindTouch(id,key){
+  const el=document.getElementById(id);
+  const on=e=>{
+    e.preventDefault();
+    touchState[key]=true;
+  };
+  const off=e=>{
+    e.preventDefault();
+    touchState[key]=false;
+  };
+  el.addEventListener("touchstart",on,{passive:false});
+  el.addEventListener("touchend",off,{passive:false});
+  el.addEventListener("touchcancel",off,{passive:false});
+}
+bindTouch("left","left");
+bindTouch("right","right");
+bindTouch("fire","fire");
+
+document.getElementById("jump").addEventListener("touchstart",e=>{
+  e.preventDefault(); player.vy=-520;
+},{passive:false});
+
+document.getElementById("reload").addEventListener("touchstart",e=>{
+  e.preventDefault();reload();
+},{passive:false});
+
 const chapters=[
-["ГЛАВА 1 — ОХОТА","Доберитесь до станции метро"],
-["ГЛАВА 2 — ЗАБЫТАЯ ЛАБОРАТОРИЯ","Найдите архив Чёрного протокола"],
-["ГЛАВА 3 — РЭЙВЕН","Переживите встречу с Рэйвеном"],
-["ГЛАВА 4 — ГОРОД БЕЗ СВЕТА","Уничтожьте три управляющих узла"],
-["ГЛАВА 5 — ЧЕЛОВЕК ВНУТРИ","Узнайте, кем вы являетесь"],
-["ГЛАВА 6 — ОХОТА НА ВЕЙНА","Доберитесь до директора Helix"],
-["ГЛАВА 7 — ПРАВДА","Выясните правду о Мире"],
-["ГЛАВА 8 — ПАДЕНИЕ HELIX","Штурмуйте башню корпорации"],
-["ГЛАВА 9 — ORIGIN","Войдите в центральную систему"],
-["ГЛАВА 10 — ПОСЛЕДНИЙ БОЙ","Доберитесь до ядра"],
-["ГЛАВА 11 — ВЫБОР","Решите судьбу цифровых сознаний"],
-["ГЛАВА 12 — ПОСЛЕ","Увидьте последствия решения"]
+["ГЛАВА 1 — ОХОТА","Найти источник сигнала."],
+["ГЛАВА 2 — СЛЕПОЙ КОНТУР","Пройти через промышленный сектор."],
+["ГЛАВА 3 — НУЛЕВОЙ ДОК","Взломать узел наблюдения."],
+["ГЛАВА 4 — ЧЁРНЫЙ ЛИФТ","Спуститься в закрытый сектор."],
+["ГЛАВА 5 — ПРИЗРАК","Выяснить, кто следит за агентом."],
+["ГЛАВА 6 — ПЕРЕЗАГРУЗКА","Пережить зачистку."],
+["ГЛАВА 7 — ORIGIN","Найти ядро системы."],
+["ГЛАВА 8 — ЛОЖНЫЙ ГОРОД","Пробиться сквозь симуляцию."],
+["ГЛАВА 9 — РАЗРЫВ","Уничтожить канал управления."],
+["ГЛАВА 10 — ПОСЛЕДНИЙ КОНТУР","Добраться до центра."],
+["ГЛАВА 11 — ВЫБОР","Решить судьбу протокола."],
+["ГЛАВА 12 — ПОСЛЕДНИЙ КАДР","Завершить протокол."]
 ];
-const dialogues=[
-[["МИРА","Алекс, если хочешь жить — беги на станцию метро."],["АЛЕКС","Кто ты?"],["МИРА","Та, кто знает, что с тобой произошло."]],
-[["МИРА","Твоё тело искусственное."],["АЛЕКС","Тогда где настоящий?"],["МИРА","Мёртв."]],
-[["РЭЙВЕН","Я был первым."],["АЛЕКС","Почему ты выглядишь как я?"],["РЭЙВЕН","Потому что мы оба — ошибка."]],
-[["МИРА","Уничтожь три управляющих узла — и город получит шанс."],["АЛЕКС","А Helix?"],["МИРА","Helix придётся отвечать."]],
-[["АЛЕКС","Если я копия, почему я чувствую боль?"],["МИРА","Потому что твоё сознание не знает, что оно копия."]],
-[["ВЕЙН","Ты думаешь, мы создали тебя?"],["АЛЕКС","Ты знаешь, кто я?"],["ВЕЙН","Лучше, чем ты сам."]],
-[["МИРА","Я помогала создавать копии."],["АЛЕКС","Сколько людей погибло?"],["МИРА","Миллионы."]],
-[["РЭЙВЕН","Я думал, ORIGIN создал нас."],["АЛЕКС","А теперь?"],["РЭЙВЕН","Он просто нашёл нас."]],
-[["ORIGIN","Добро пожаловать домой, Алекс."],["АЛЕКС","Кто ты?"],["ORIGIN","Ты. Только раньше."]],
-[["РЭЙВЕН","Кто-то должен закрыть дверь."],["АЛЕКС","Рэйвен!"],["РЭЙВЕН","Живи."]],
-[["ORIGIN","Уничтожишь меня — уничтожишь тысячи сознаний."],["АЛЕКС","А если оставлю тебя?"],["ORIGIN","Я дам им жизнь."]],
-[["МИРА","Я так и знала."],["АЛЕКС","Иногда, чтобы узнать, кто ты, нужно сначала потерять всё."]]
-];
-let p={x:W/2,y:H/2,r:15,s:3.2,aim:0}; let enemies=[], bullets=[], particles=[], nodes=0,boss=null;
-function resetChapter(){enemies=[];bullets=[];particles=[];nodes=0;boss=null;document.getElementById('boss').style.display='none'; p.x=W/2;p.y=H/2; ammo=24; hp=Math.max(35,hp);}
-function announce(){document.getElementById('ctitle').textContent=chapters[chapter][0];document.getElementById('csub').textContent=chapters[chapter][1];let el=document.getElementById('chapter');el.className='fade';setTimeout(()=>el.className='',2500);document.getElementById('mname').textContent=chapters[chapter][0];document.getElementById('objective').textContent=chapters[chapter][1];}
-function log(t){let l=document.getElementById('log');l.textContent=t;setTimeout(()=>{if(l.textContent===t)l.textContent=''},2600)}
-function spawn(n=4){for(let i=0;i<n;i++){let a=Math.random()*Math.PI*2,d=260+Math.random()*240;enemies.push({x:p.x+Math.cos(a)*d,y:p.y+Math.sin(a)*d,r:13,hp:40,s:1.0+Math.random()*.4,cool:0});}}
-function setBoss(name,h){boss={x:W/2,y:150,r:32,hp:h,max:h,s:1.2,cool:0,name};document.getElementById('boss').style.display='block';document.getElementById('bossname').textContent=name;}
-function say(arr,done){let i=0;let d=document.getElementById('dialog'),w=document.getElementById('who'),t=document.getElementById('dtxt'),c=document.getElementById('choices');d.style.display='block';c.innerHTML='';function show(){if(i>=arr.length){d.style.display='none';done&&done();return}w.textContent=arr[i][0];t.textContent=arr[i][1];} d.onclick=()=>{i++;show()};show();}
-function nextChapter(){chapter++; if(chapter>=12){ending=true;showEnding();return}resetChapter();announce();setTimeout(()=>say(dialogues[chapter],setupChapter),300);}
-function setupChapter(){
- if([0,1,3,7,9].includes(chapter)) spawn(chapter===7?10:5);
- if(chapter===2)setBoss("РЭЙВЕН",260);
- if(chapter===5)setBoss("КАЙЛ ВЕЙН",320);
- if(chapter===9)setBoss("ORIGIN — АВАТАР",500);
- if(chapter===3){document.getElementById('objective').textContent='Уничтожьте 3 управляющих узла';}
- if(chapter===10){document.getElementById('objective').textContent='Выберите судьбу ORIGIN';}
+
+let chapter=0;
+let gameStarted=false;
+let score=0;
+let spawnTimer=0;
+let bossSpawned=false;
+let ending=false;
+
+const player={
+ x:180,y:420,w:28,h:46,
+ vx:0,vy:0,
+ hp:100,maxhp:100,
+ ammo:24,maxammo:24,
+ speed:260,
+ grounded:false,
+ cooldown:0,
+ inv:0
+};
+
+let bullets=[];
+let enemies=[];
+let particles=[];
+
+function rects(a,b){
+ return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
 }
-function shoot(){if(reloading||ammo<=0)return;ammo--;let a=Math.atan2(mouse.y-p.y,mouse.x-p.x);bullets.push({x:p.x,y:p.y,vx:Math.cos(a)*10,vy:Math.sin(a)*10,r:4,d:25}); if(ammo===0)log("Пусто. Нажмите R.");}
-function reload(){if(!reloading&&ammo<24){reloading=true;setTimeout(()=>{ammo=24;reloading=false},700)}}
-function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
-function update(){
- if(!running||ending)return;
- let dx=(keys.d?1:0)-(keys.a?1:0),dy=(keys.s?1:0)-(keys.w?1:0);let l=Math.hypot(dx,dy)||1;p.x+=dx/l*p.s;p.y+=dy/l*p.s;p.x=Math.max(20,Math.min(W-20,p.x));p.y=Math.max(20,Math.min(H-20,p.y));
- if(mouse.down)shoot();
- bullets.forEach(b=>{b.x+=b.vx;b.y+=b.vy;b.d--;});
- for(let e of enemies){let a=Math.atan2(p.y-e.y,p.x-e.x),d=dist(e,p);if(d>45){e.x+=Math.cos(a)*e.s;e.y+=Math.sin(a)*e.s}else if(e.cool<=0){hp-=6;e.cool=50}e.cool--;}
- for(let b of bullets){for(let e of enemies){if(e.hp>0&&dist(b,e)<e.r+b.r){e.hp-=b.d;b.d=0;}}if(b.d>0&&boss&&dist(b,boss)<boss.r+b.r){boss.hp-=b.d;b.d=0;}}
- enemies=enemies.filter(e=>{if(e.hp<=0){kills++;return false}return true});bullets=bullets.filter(b=>b.d>0&&b.x>-20&&b.x<W+20&&b.y>-20&&b.y<H+20);
- if(boss){let a=Math.atan2(p.y-boss.y,p.x-boss.x),d=dist(p,boss);boss.x+=Math.cos(a)*boss.s;boss.y+=Math.sin(a)*boss.s;if(d<boss.r+15&&boss.cool<=0){hp-=10;boss.cool=45}boss.cool--;document.getElementById('bossfill').style.width=Math.max(0,boss.hp/boss.max*100)+'%';if(boss.hp<=0){log(boss.name+" уничтожен");boss=null;document.getElementById('boss').style.display='none';}}
- if(hp<=0){hp=100;ammo=24;log("Алекс отключён. Система перезапускает тело.");}
- let done=false;
- if(chapter===0)done=enemies.length===0&&kills>=5;
- if(chapter===1)done=enemies.length===0;
- if(chapter===2)done=!boss;
- if(chapter===3){if(enemies.length===0&&nodes<3){nodes++;log("Управляющий узел уничтожен: "+nodes+"/3);if(nodes<3)spawn(4)}done=nodes>=3}
- if(chapter===4)done=enemies.length===0;
- if(chapter===5)done=!boss;
- if(chapter===6)done=enemies.length===0;
- if(chapter===7)done=enemies.length===0;
- if(chapter===8)done=enemies.length===0;
- if(chapter===9)done=!boss;
- if(chapter===10&&!document.getElementById('dialog').style.display==='block')done=false;
- if(done&&!document.getElementById('dialog').style.display){nextChapter();}
- document.getElementById('hp').style.width=Math.max(0,hp)+'%';document.getElementById('ammo').textContent=reloading?'...':ammo;
+
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+
+function rand(a,b){return a+Math.random()*(b-a);}
+
+function log(t){
+ const el=document.getElementById("log");
+ el.textContent=t;
+ setTimeout(()=>{if(el.textContent===t)el.textContent=""},1800);
 }
+
+function showChapter(){
+ const el=document.getElementById("chapter");
+ document.getElementById("chaptertitle").textContent=chapters[chapter][0];
+ el.style.display="flex";
+ setTimeout(()=>el.style.display="none",1500);
+ document.getElementById("mname").textContent=chapters[chapter][0];
+ document.getElementById("objective").textContent=chapters[chapter][1];
+}
+
+function spawnEnemy(type="soldier"){
+ const e={
+   x:W+rand(40,260),
+   y:H-100-rand(0,180),
+   w:type==="drone"?34:30,
+   h:type==="drone"?24:42,
+   hp:type==="drone"?35:55,
+   maxhp:type==="drone"?35:55,
+   speed:type==="drone"?90:65,
+   type,
+   cooldown:rand(.4,1.8),
+   phase:rand(0,10)
+ };
+ enemies.push(e);
+}
+
+function spawnBoss(){
+ bossSpawned=true;
+ enemies.push({
+   x:W-180,y:H-220,w:76,h:90,
+   hp:500,maxhp:500,
+   speed:45,
+   type:"boss",
+   cooldown:.8,
+   phase:0
+ });
+ document.getElementById("boss").style.display="block";
+ log("ВНИМАНИЕ: ORIGIN ONLINE");
+}
+
+function fire(){
+ if(player.cooldown>0||player.ammo<=0)return;
+ player.cooldown=.18;
+ player.ammo--;
+
+ const targetX=mouse.x;
+ const targetY=mouse.y;
+ let dx=targetX-(player.x+player.w/2);
+ let dy=targetY-(player.y+player.h/2);
+ const len=Math.hypot(dx,dy)||1;
+
+ bullets.push({
+   x:player.x+player.w/2,
+   y:player.y+20,
+   vx:dx/len*760,
+   vy:dy/len*760,
+   life:1.2,
+   damage:25
+ });
+}
+
+function reload(){
+ if(player.ammo<player.maxammo){
+   player.ammo=player.maxammo;
+   log("ПЕРЕЗАРЯДКА");
+ }
+}
+
+function hurt(d){
+ if(player.inv>0)return;
+ player.hp-=d;
+ player.inv=.4;
+ if(player.hp<=0){
+   player.hp=0;
+   log("АГЕНТ ПОТЕРЯН");
+   setTimeout(resetGame,900);
+ }
+}
+
+function resetGame(){
+ player.hp=100;
+ player.ammo=24;
+ player.x=180;
+ player.y=420;
+ score=0;
+ chapter=0;
+ bullets=[];
+ enemies=[];
+ bossSpawned=false;
+ ending=false;
+ document.getElementById("boss").style.display="none";
+ startChapter(0);
+}
+
+function startChapter(n){
+ chapter=n;
+ showChapter();
+
+ if(chapter===6 && !bossSpawned){
+   setTimeout(spawnBoss,900);
+ }
+
+ if(chapter===10){
+   setTimeout(()=>{
+     showDialog(
+       "ORIGIN",
+       "Ты дошёл до центра. Протокол знает всё о городе — и теперь знает о тебе.",
+       [
+         ["Уничтожить ORIGIN","destroy"],
+         ["Оставить систему","leave"]
+       ]
+     );
+   },500);
+ }
+
+ if(chapter===11){
+   setTimeout(()=>{
+     showDialog(
+       "СИСТЕМА",
+       "Последний выбор. Освободить город или позволить протоколу продолжить работу.",
+       [
+         ["Освободить город","freedom"],
+         ["Стать частью системы","system"]
+       ]
+     );
+   },600);
+ }
+
+ if(chapter===12){
+   setTimeout(()=>finish("freedom"),500);
+ }
+}
+
+let dialogAction=null;
+
+function showDialog(who,text,choices=[]){
+ const d=document.getElementById("dialog");
+ document.getElementById("who").textContent=who;
+ document.getElementById("dtext").textContent=text;
+ const c=document.getElementById("choices");
+ c.innerHTML="";
+ dialogAction=null;
+
+ if(choices.length){
+   document.getElementById("next").style.display="none";
+   choices.forEach(([label,action])=>{
+     const b=document.createElement("button");
+     b.className="choice";
+     b.textContent=label;
+     b.onclick=()=>{
+       d.style.display="none";
+       dialogAction=action;
+       if(action==="destroy")finish("destroy");
+       else if(action==="leave")finish("leave");
+       else if(action==="freedom")finish("freedom");
+       else if(action==="system")finish("system");
+     };
+     c.appendChild(b);
+   });
+ }else{
+   document.getElementById("next").style.display="inline-block";
+ }
+
+ d.style.display="flex";
+}
+
+document.getElementById("next").onclick=()=>{
+ document.getElementById("dialog").style.display="none";
+};
+
+function finish(type){
+ ending=true;
+ const title={
+   freedom:"КОНЦОВКА: СВОБОДА",
+   system:"КОНЦОВКА: ПРОТОКОЛ",
+   destroy:"КОНЦОВКА: УНИЧТОЖЕНИЕ",
+   leave:"КОНЦОВКА: ТИШИНА"
+ }[type];
+
+ const text={
+   freedom:"ORIGIN отключён. Город впервые за много лет видит настоящий рассвет.",
+   system:"Ты подключился к ядру. Теперь ты не наблюдаешь за системой — ты стал системой.",
+   destroy:"Ядро уничтожено. Вместе с ним исчезает и последняя надежда узнать, кто создал протокол.",
+   leave:"Ты уходишь. Система остаётся работать в темноте."
+ }[type];
+
+ document.getElementById("dialog").style.display="flex";
+ document.getElementById("who").textContent=title;
+ document.getElementById("dtext").textContent=text;
+ document.getElementById("choices").innerHTML=
+   '<button class="choice" onclick="location.reload()">НАЧАТЬ ЗАНОВО</button>';
+ document.getElementById("next").style.display="none";
+}
+
+function nextChapter(){
+ if(chapter<11){
+   chapter++;
+   player.x=160;
+   player.y=H-140;
+   enemies=[];
+   bullets=[];
+   bossSpawned=false;
+   document.getElementById("boss").style.display="none";
+   startChapter(chapter);
+ }
+}
+
+function update(dt){
+ if(!gameStarted||ending)return;
+
+ player.cooldown=Math.max(0,player.cooldown-dt);
+ player.inv=Math.max(0,player.inv-dt);
+
+ let left=keys["a"]||keys["arrowleft"]||touchState.left;
+ let right=keys["d"]||keys["arrowright"]||touchState.right;
+
+ player.vx=0;
+ if(left)player.vx=-player.speed;
+ if(right)player.vx=player.speed;
+
+ if((keys[" "]||keys["w"]||keys["arrowup"])&&player.grounded){
+   player.vy=-540;
+   player.grounded=false;
+ }
+
+ if(mouse.down||touchState.fire)fire();
+
+ player.vy+=1250*dt;
+ player.x+=player.vx*dt;
+ player.y+=player.vy*dt;
+
+ const ground=H-70;
+ if(player.y+player.h>=ground){
+   player.y=ground-player.h;
+   player.vy=0;
+   player.grounded=true;
+ }
+
+ player.x=clamp(player.x,0,W-40);
+
+ for(const b of bullets){
+   b.x+=b.vx*dt;
+   b.y+=b.vy*dt;
+   b.life-=dt;
+
+   for(const e of enemies){
+     if(e.hp>0 && rects(
+       {x:b.x-4,y:b.y-4,w:8,h:8},
+       e
+     )){
+       e.hp-=b.damage;
+       b.life=0;
+       burst(b.x,b.y,5);
+       if(e.hp<=0){
+         score+=e.type==="boss"?1000:100;
+         burst(e.x+e.w/2,e.y+e.h/2,e.type==="boss"?35:12);
+       }
+       break;
+     }
+   }
+ }
+ bullets=bullets.filter(b=>b.life>0);
+
+ spawnTimer-=dt;
+ if(spawnTimer<=0 && chapter<6){
+   spawnTimer=1.5+Math.random()*1.8;
+   spawnEnemy(Math.random()<.25?"drone":"soldier");
+ }
+
+ if(chapter>=7 && chapter<10 && enemies.length<5 && Math.random()<dt*.8){
+   spawnEnemy(Math.random()<.4?"drone":"soldier");
+ }
+
+ for(const e of enemies){
+   if(e.hp<=0)continue;
+
+   if(e.type==="drone"){
+     e.phase+=dt;
+     e.y+=Math.sin(e.phase*2)*30*dt;
+     e.x-=e.speed*dt;
+   }else if(e.type==="boss"){
+     e.x+=Math.sin(performance.now()/1000)*e.speed*dt;
+     if(e.x< W*.55)e.x=W*.55;
+     e.cooldown-=dt;
+     if(e.cooldown<=0){
+       e.cooldown=.8;
+       bullets.push({
+         x:e.x+10,y:e.y+45,
+         vx:(player.x-e.x)*2.1,
+         vy:(player.y-e.y)*2.1,
+         life:2,
+         damage:12
+       });
+     }
+   }else{
+     e.x-=e.speed*dt;
+   }
+
+   if(e.type!=="boss" && e.x<player.x+50){
+     hurt(10*dt);
+   }
+
+   if(e.type==="boss" && rects(e,player)){
+     hurt(25*dt);
+   }
+ }
+
+ enemies=enemies.filter(e=>e.hp>0&&e.x>-150);
+
+ if(chapter===6 && bossSpawned && !enemies.some(e=>e.type==="boss"&&e.hp>0)){
+   bossSpawned=false;
+   log("ORIGIN ОТСТУПИЛ");
+   setTimeout(()=>nextChapter(),1200);
+ }
+
+ if(chapter<6 && score>=chapter*250+250){
+   nextChapter();
+ }
+
+ if(chapter>=7 && chapter<10 && score>=1200+(chapter-7)*300){
+   nextChapter();
+ }
+
+ if(chapter===10 && !ending){
+   if(player.x>W-100){
+     nextChapter();
+   }
+ }
+
+ for(const p of particles){
+   p.x+=p.vx*dt;
+   p.y+=p.vy*dt;
+   p.life-=dt;
+   p.vy+=300*dt;
+ }
+ particles=particles.filter(p=>p.life>0);
+
+ document.getElementById("hpbar").style.width=(player.hp/player.maxhp*100)+"%";
+ document.getElementById("ammo").textContent=player.ammo;
+ document.getElementById("score").textContent=score;
+
+ const boss=enemies.find(e=>e.type==="boss"&&e.hp>0);
+ if(boss){
+   document.getElementById("bossfill").style.width=(boss.hp/boss.maxhp*100)+"%";
+ }
+}
+
+function burst(x,y,n){
+ for(let i=0;i<n;i++){
+   const a=Math.random()*Math.PI*2;
+   const s=rand(40,220);
+   particles.push({
+     x,y,
+     vx:Math.cos(a)*s,
+     vy:Math.sin(a)*s,
+     life:rand(.2,.7)
+   });
+ }
+}
+
 function draw(){
- ctx.clearRect(0,0,W,H);ctx.fillStyle='#070b12';ctx.fillRect(0,0,W,H);
- ctx.strokeStyle='rgba(55,150,200,.12)';ctx.lineWidth=1;for(let x=0;x<W;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}for(let y=0;y<H;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke()}
- // city silhouettes
- ctx.fillStyle='#0c1520';for(let i=0;i<20;i++){let x=i*80,y=H-170-Math.sin(i*3)*50,h=100+(i%5)*35;ctx.fillRect(x,y,55,h);for(let q=0;q<4;q++){ctx.fillStyle='rgba(70,200,255,.15)';ctx.fillRect(x+8,y+12+q*18,5,7);ctx.fillStyle='#0c1520'}}
- // bullets
- ctx.fillStyle='#7de8ff';for(let b of bullets){ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fill()}
- for(let e of enemies){ctx.fillStyle='#d63252';ctx.beginPath();ctx.arc(e.x,e.y,e.r,0,Math.PI*2);ctx.fill();ctx.fillStyle='#111';ctx.fillRect(e.x-7,e.y-3,14,4)}
- if(boss){ctx.fillStyle='#8c2f66';ctx.beginPath();ctx.arc(boss.x,boss.y,boss.r,0,Math.PI*2);ctx.fill();ctx.fillStyle='#61e4ff';ctx.beginPath();ctx.arc(boss.x,boss.y-5,7,0,Math.PI*2);ctx.fill()}
- ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.atan2(mouse.y-p.y,mouse.x-p.x));ctx.fillStyle='#b8c8d6';ctx.fillRect(-13,-12,26,24);ctx.fillStyle='#111923';ctx.fillRect(0,-5,28,10);ctx.fillStyle='#45d9ff';ctx.fillRect(-5,-6,8,4);ctx.restore();
+ ctx.clearRect(0,0,W,H);
+
+ const g=ctx.createLinearGradient(0,0,0,H);
+ g.addColorStop(0,"#070b16");
+ g.addColorStop(1,"#0a1119");
+ ctx.fillStyle=g;
+ ctx.fillRect(0,0,W,H);
+
+ drawCity();
+ drawPlayer();
+ drawEnemies();
+ drawBullets();
+ drawParticles();
 }
-function showEnding(){document.getElementById('mission').innerHTML='<b>ФИНАЛ</b>';document.getElementById('dialog').style.display='block';document.getElementById('who').textContent='ORIGIN';document.getElementById('dtxt').textContent='Ты дошёл до конца. Выбери судьбу цифровых сознаний.';let c=document.getElementById('choices');c.innerHTML='<button data-e="1">УНИЧТОЖИТЬ ORIGIN</button><button data-e="2">ВЗЯТЬ КОНТРОЛЬ</button><button data-e="3">ДАТЬ СВОБОДУ</button>';c.onclick=e=>{let b=e.target;if(!b.dataset.e)return;let n=b.dataset.e,txt=n==='1'?'Система уничтожена. Ты выбрал свободу ценой тысяч жизней.':n==='2'?'Ты стал новым ORIGIN. Никто больше не управляет городом — кроме тебя.':'Ты освободил цифровые сознания. Нова-Сити получает шанс начать заново.';c.innerHTML='<h2>'+txt+'</h2><button onclick="location.reload()">ИГРАТЬ СНОВА</button>';document.getElementById('dtxt').textContent='ПРОТОКОЛ ЗАВЕРШЁН.';document.getElementById('who').textContent='КОНЕЦ'};}
-document.getElementById('start').onclick=()=>{document.getElementById('title').style.display='none';running=true;resetChapter();announce();setTimeout(()=>say(dialogues[0],setupChapter),500)};
-function loop(){update();draw();requestAnimationFrame(loop)} loop();
+
+function drawCity(){
+ ctx.fillStyle="#101b28";
+ for(let x=0;x<W;x+=70){
+   const h=80+((x*13)%170);
+   ctx.fillRect(x,H-70-h,58,h);
+   ctx.fillStyle="rgba(30,180,220,.12)";
+   for(let y=H-90;y>H-70-h;y-=22){
+     ctx.fillRect(x+10,y,6,8);
+     ctx.fillRect(x+28,y,6,8);
+     ctx.fillRect(x+44,y,6,8);
+   }
+   ctx.fillStyle="#101b28";
+ }
+
+ ctx.fillStyle="#0d1520";
+ ctx.fillRect(0,H-70,W,70);
+
+ ctx.strokeStyle="rgba(60,200,255,.16)";
+ ctx.lineWidth=1;
+ for(let x=0;x<W;x+=40){
+   ctx.beginPath();
+   ctx.moveTo(x,H-70);
+   ctx.lineTo(x,H);
+   ctx.stroke();
+ }
+}
+
+function drawPlayer(){
+ ctx.save();
+ ctx.translate(player.x,player.y);
+
+ if(player.inv>0 && Math.floor(player.inv*20)%2===0)ctx.globalAlpha=.35;
+
+ ctx.fillStyle="#101d2b";
+ ctx.fillRect(5,8,18,28);
+
+ ctx.fillStyle="#63d9ff";
+ ctx.fillRect(8,4,12,10);
+
+ ctx.fillStyle="#17384b";
+ ctx.fillRect(3,16,5,16);
+ ctx.fillRect(20,16,5,16);
+
+ ctx.fillStyle="#8feaff";
+ ctx.fillRect(11,7,7,2);
+
+ ctx.fillStyle="#d8fbff";
+ ctx.fillRect(13,36,4,10);
+
+ ctx.restore();
+}
+
+function drawEnemies(){
+ for(const e of enemies){
+   if(e.hp<=0)continue;
+
+   ctx.save();
+   ctx.translate(e.x,e.y);
+
+   if(e.type==="boss"){
+     ctx.fillStyle="#35101d";
+     ctx.fillRect(4,10,e.w-8,e.h-10);
+     ctx.fillStyle="#ff416c";
+     ctx.fillRect(18,18,40,5);
+     ctx.fillRect(20,32,36,5);
+     ctx.strokeStyle="#ff416c";
+     ctx.strokeRect(4,10,e.w-8,e.h-10);
+   }else if(e.type==="drone"){
+     ctx.fillStyle="#321c30";
+     ctx.fillRect(0,5,e.w,e.h-10);
+     ctx.fillStyle="#ff6a8a";
+     ctx.fillRect(8,10,18,4);
+     ctx.strokeStyle="#ff416c";
+     ctx.strokeRect(0,5,e.w,e.h-10);
+   }else{
+     ctx.fillStyle="#1d2731";
+     ctx.fillRect(5,8,e.w-10,e.h-8);
+     ctx.fillStyle="#ff416c";
+     ctx.fillRect(9,12,12,3);
+     ctx.fillRect(9,20,12,3);
+     ctx.strokeStyle="#ff416c";
+     ctx.strokeRect(5,8,e.w-10,e.h-8);
+   }
+
+   ctx.restore();
+
+   ctx.fillStyle="#401c27";
+   ctx.fillRect(e.x,e.y-7,e.w,3);
+   ctx.fillStyle="#ff416c";
+   ctx.fillRect(e.x,e.y-7,e.w*(e.hp/e.maxhp),3);
+ }
+}
+
+function drawBullets(){
+ ctx.fillStyle="#dffbff";
+ for(const b of bullets){
+   ctx.fillRect(b.x-2,b.y-2,4,4);
+ }
+}
+
+function drawParticles(){
+ for(const p of particles){
+   ctx.globalAlpha=Math.max(0,p.life);
+   ctx.fillStyle="#63d9ff";
+   ctx.fillRect(p.x-2,p.y-2,4,4);
+ }
+ ctx.globalAlpha=1;
+}
+
+let last=performance.now();
+function frame(now){
+ const dt=Math.min(.033,(now-last)/1000);
+ last=now;
+ update(dt);
+ draw();
+ requestAnimationFrame(frame);
+}
+
+document.getElementById("start").onclick=()=>{
+ document.getElementById("title").style.display="none";
+ gameStarted=true;
+ startChapter(0);
+ log("СИГНАЛ НАЙДЕН");
+};
+
+requestAnimationFrame(frame);
 </script>
 </body>
 </html>
