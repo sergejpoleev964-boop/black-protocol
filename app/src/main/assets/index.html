@@ -113,7 +113,8 @@ button:active{background:#14506b}
 <script>
 "use strict";
 
-const canvas=document.getElementById("game");
+const canvas=document.getElementById("game");const heroImg=new Image();
+heroImg.src="hero.png";
 const ctx=canvas.getContext("2d");
 
 let W=innerWidth,H=innerHeight,DPR=Math.min(devicePixelRatio||1,2);
