@@ -617,7 +617,6 @@ function drawCity(){
 }
 
 function drawPlayer(){
- function drawPlayer(){
   ctx.save();
   ctx.translate(player.x,player.y);
 
@@ -633,6 +632,10 @@ function drawPlayer(){
     ctx.fillStyle="#17384b";
     ctx.fillRect(3,16,5,16);
     ctx.fillRect(20,16,5,16);
+    ctx.fillStyle="#8feaff";
+    ctx.fillRect(11,7,7,2);
+    ctx.fillStyle="#d8fbff";
+    ctx.fillRect(13,36,4,10);
     ctx.restore();
     return;
   }
@@ -642,10 +645,16 @@ function drawPlayer(){
   const w=heroImg.width*scale;
   const h=heroImg.height*scale;
 
-  ctx.drawImage(heroImg, player.w/2-w/2, player.h-h+4, w, h);
+  ctx.drawImage(
+    heroImg,
+    player.w/2-w/2,
+    player.h-h+4,
+    w,
+    h
+  );
+
   ctx.restore();
 }
-
 function drawEnemies(){
  for(const e of enemies){
    if(e.hp<=0)continue;
