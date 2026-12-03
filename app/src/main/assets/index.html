@@ -617,28 +617,33 @@ function drawCity(){
 }
 
 function drawPlayer(){
- ctx.save();
- ctx.translate(player.x,player.y);
+ function drawPlayer(){
+  ctx.save();
+  ctx.translate(player.x,player.y);
 
- if(player.inv>0 && Math.floor(player.inv*20)%2===0)ctx.globalAlpha=.35;
+  if(player.inv>0 && Math.floor(player.inv*20)%2===0){
+    ctx.globalAlpha=.35;
+  }
 
- ctx.fillStyle="#101d2b";
- ctx.fillRect(5,8,18,28);
+  if(!window.heroImg){
+    ctx.fillStyle="#101d2b";
+    ctx.fillRect(5,8,18,28);
+    ctx.fillStyle="#63d9ff";
+    ctx.fillRect(8,4,12,10);
+    ctx.fillStyle="#17384b";
+    ctx.fillRect(3,16,5,16);
+    ctx.fillRect(20,16,5,16);
+    ctx.restore();
+    return;
+  }
 
- ctx.fillStyle="#63d9ff";
- ctx.fillRect(8,4,12,10);
+  ctx.imageSmoothingEnabled=true;
+  const scale=0.105;
+  const w=heroImg.width*scale;
+  const h=heroImg.height*scale;
 
- ctx.fillStyle="#17384b";
- ctx.fillRect(3,16,5,16);
- ctx.fillRect(20,16,5,16);
-
- ctx.fillStyle="#8feaff";
- ctx.fillRect(11,7,7,2);
-
- ctx.fillStyle="#d8fbff";
- ctx.fillRect(13,36,4,10);
-
- ctx.restore();
+  ctx.drawImage(heroImg, player.w/2-w/2, player.h-h+4, w, h);
+  ctx.restore();
 }
 
 function drawEnemies(){
