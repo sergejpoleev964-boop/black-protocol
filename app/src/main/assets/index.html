@@ -583,11 +583,67 @@ function draw(){
  ctx.fillStyle=g;
  ctx.fillRect(0,0,W,H);
 
- drawCity();
- drawPlayer();
- drawEnemies();
- drawBullets();
- drawParticles();
+11:02
+github.com/sergejpoleev964-
+567
+568
+const s=rand(40,220)；
+569
+particles.push({
+570
+×,y,
+571
+vx:Math.cos(a)*s,
+572
+vy:Math.sin(a)*s,
+life:rand(.2,.7)
+573
+574
+});
+575
+576
+}
+}
+577
+function draw(){
+578
+579
+ctx.clearRect(0,0,W,H);
+580
+581
+const g=ctx.createlinearGradient
+582
+g.addColorStop(o,"#070b16")；
+583
+g.addColorStop(1,"#0a1119");
+584
+ctx.fillStyle=g;
+585
+ctx.fillRect(0,0,W,H);
+586
+drawCity();
+587
+588
+drawPlayer();
+589
+drawEnemies();
+590
+drawBullets();
+591
+drawParticles();
+592
+}
+593
+594
+function drawcity(){
+595
+ctx.fillStyle="#101b28";
+596
+for(let x=0;x<W;x+=70){
+597
+const h=80+((x*13)%170）；
+ctx.fillRect(x,H-70-h,58,h);
+
 }
 
 function drawCity(){
